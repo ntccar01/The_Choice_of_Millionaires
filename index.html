@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>千萬富翁的抉擇：魔法金幣實驗</title>
+    <style>
+        :root {
+            --gold: #f1c40f;
+            --gold-dark: #d4af37;
+            --bg-dark: #1a1a1a;
+            --text-light: #ecf0f1;
+            --primary: #2ecc71;
+            --secondary: #e74c3c;
+            --regret-color: #ff6b6b;
+        }
+
+        body {
+            font-family: -apple-system, "Noto Sans TC", sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* 介面切換控制 */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .active { display: flex; }
+
+        /* 初始選擇介面 */
+        .choice-card {
+            background: #2c3e50;
+            border: 2px solid var(--gold);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 15px 0;
+            width: 90%;
+            max-width: 400px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .choice-card:active { transform: scale(0.95); }
+        .choice-card h2 { color: var(--gold); margin-top: 0; }
+        .choice-card p { font-size: 1.1rem; }
+
+        /* 遊戲進行介面 */
+        .day-counter {
+            font-size: 1.2rem;
+            color: #bdc3c7;
+            margin-bottom: 10px;
+        }
+
+        .amount-display {
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: var(--gold);
+            text-shadow: 0 0 15px rgba(241, 196, 15, 0.4);
+            margin-bottom: 30px;
+        }
+
+        /* 對比條 */
+        .comparison-area {
+            width: 100%;
+            max-width: 300px;
+            margin-bottom: 40px;
+        }
+
+        .bar-container {
+            height: 25px;
+            background: #34495e;
+            border-radius: 12px;
+            margin: 10px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-bottom: 4px;
+        }
+
+        .progress {
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        #bar-million { background-color: #95a5a6; width: 100%; }
+        #bar-coin { background: linear-gradient(90deg, var(--gold-dark), var(--gold)); }
+
+        /* 操作按鈕 */
+        .tap-btn {
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, var(--gold), var(--gold-dark));
+            border-radius: 50%;
+            border: 5px solid white;
+            color: #5d4037;
+            font-weight: bold;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #927513, 0 15px 25px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+
+        .tap-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 2px 0 #927513;
+        }
+
+        /* 誘惑彈窗 */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        .temptation-card {
+            background: #fff;
+            color: #333;
+            padding: 30px;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 350px;
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .item-icon { font-size: 4rem; margin-bottom: 10px; }
+        .tempt-price { font-weight: bold; color: var(--secondary); font-size: 1.2rem; }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .btn-stay { background: #eee; color: #666; }
+        .btn-quit { background: var(--secondary); color: white; }
+        .btn-retry { background: var(--gold); color: #333; width: 100%; margin-top: 20px; padding: 15px; }
+
+        /* 遺憾/可惜畫面樣式 */
+        .regret-header { color: var(--regret-color); font-size: 2.2rem; margin-bottom: 10px; }
+        .comparison-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .box-item {
+            flex: 1;
+            padding: 15px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+        }
+        .vs-text { font-size: 1.5rem; font-weight: bold; color: #888; }
+
+        /* 結算頁面 */
+        #summary-screen h1 { font-size: 2.2rem; color: var(--gold); }
+        .conversion-list {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: left;
+            width: 100%;
+        }
+
+        .conversion-item {
+            margin: 10px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* 金幣噴泉效果 */
+        #coin-fountain {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .coin-particle {
+            position: absolute;
+            font-size: 20px;
+            animation: fall 2s linear forwards;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="coin-fountain"></div>
+
+    <!-- 螢幕 1：選擇 -->
+    <div id="screen-choice" class="screen active">
+        <h1>魔法寶箱大考驗</h1>
+        <p>如果是你，你會選擇哪一個？</p>
+        
+        <div class="choice-card" onclick="makeChoice('A')">
+            <h2>寶箱 A</h2>
+            <p>立刻獲得現金 <b>100 萬</b> 元</p>
+            <small>（落袋為安，立刻享受）</small>
+        </div>
+
+        <div class="choice-card" onclick="makeChoice('B')">
+            <h2>寶箱 B</h2>
+            <p>從 <b>1 元</b> 開始</p>
+            <p>連續 30 天，每天翻一倍</p>
+        </div>
+    </div>
+
+    <!-- 螢幕 2：遺憾畫面 (選A之後跳轉) -->
+    <div id="screen-regret" class="screen">
+        <div style="font-size: 4rem;">😰</div>
+        <h1 class="regret-header">喔不！你太早退場了...</h1>
+        <p>雖然 100 萬元看起來很多，但你知道<br>寶箱 B 如果堅持到最後，那結果會有多嚇人嗎？</p>
+        
+        <div class="comparison-box">
+            <div class="box-item">
+                <small>你帶走的</small>
+                <div style="color: #bdc3c7; font-weight: bold;">$ 100 萬</div>
+            </div>
+            <div class="vs-text">VS</div>
+            <div class="box-item" style="border: 2px dashed var(--gold); background: rgba(241, 196, 15, 0.1);">
+                <small>寶箱 B 的隱藏奇蹟</small>
+                <div style="color: var(--gold); font-weight: bold; font-size: 1.4rem; letter-spacing: 5px;">$ ？？？</div>
+            </div>
+        </div>
+        <p style="color: #bbb; font-size: 0.9rem;">複利的前期看起來微不足道，但只要撐過臨界點...會超乎想像。</p>
+        <button class="btn btn-retry" onclick="resetGame()">我不甘心！我要重選 B 看看</button>
+    </div>
+
+    <!-- 螢幕 2.5：中途放棄畫面 (在遊戲中接受誘惑) -->
+    <div id="screen-giveup" class="screen">
+        <div style="font-size: 4rem;">💸</div>
+        <h1 class="regret-header">可惜了！誘惑太強了...</h1>
+        <p>你選擇帶著 <b id="lost-item-name" style="color:white;">商品</b> 離開了。<br>這導致你的「複利魔法」在第 <span id="lost-day" style="color:var(--gold);">X</span> 天中斷。</p>
+        
+        <div style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 15px; margin: 20px 0; border: 1px solid #444;">
+            <p style="margin:0; font-size: 0.95rem;">
+                你知道嗎？如果你能再堅持一下下，<br>
+                <b>最後第 30 天的結果可能會讓你非常驚訝！</b>
+            </p>
+        </div>
+
+        <button class="btn btn-retry" onclick="resetGame()">我要洗心革面，重新再來一次！</button>
+    </div>
+
+    <!-- 螢幕 3：點擊遊戲 -->
+    <div id="screen-game" class="screen">
+        <div class="day-counter">第 <span id="current-day">1</span> 天</div>
+        <div class="amount-display">$ <span id="current-amount">1</span></div>
+
+        <div class="comparison-area">
+            <div class="bar-label">
+                <span>寶箱 B (複利)</span>
+                <span id="label-coin">$1</span>
+            </div>
+            <div class="bar-container">
+                <div id="bar-coin" class="progress"></div>
+            </div>
+
+            <div class="bar-label">
+                <span>寶箱 A (100萬)</span>
+                <span>$1,000,000</span>
+            </div>
+            <div class="bar-container">
+                <div id="bar-million" class="progress" style="width: 100%"></div>
+            </div>
+        </div>
+
+        <div class="tap-btn" onclick="nextDay()">下一天</div>
+        <p style="margin-top: 25px; font-size: 0.8rem; color: #888;">連續點擊至第 30 天</p>
+    </div>
+
+    <!-- 螢幕 4：誘惑彈窗 -->
+    <div id="overlay-temptation" class="overlay">
+        <div class="temptation-card">
+            <div class="item-icon" id="tempt-icon">📱</div>
+            <h2 id="tempt-title">最新旗艦手機</h2>
+            <p id="tempt-desc">你現在的錢夠買這支手機了，要不要換成手機立刻出場？</p>
+            <p class="tempt-price">價值 <span id="tempt-val">$0</span></p>
+            <div class="btn-group">
+                <button class="btn btn-stay" onclick="refuseTemptation()">堅守到底</button>
+                <button class="btn btn-quit" onclick="acceptTemptation()">誘惑帶走</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 螢幕 5：結算 -->
+    <div id="summary-screen" class="screen">
+        <h1 id="final-status-title">奇蹟發生了！</h1>
+        <div class="amount-display" style="font-size: 2rem;">$ <span id="final-amount">536,870,912</span></div>
+        
+        <div class="conversion-list">
+            <p><b>這筆錢（約 5.3 億）可以買到：</b></p>
+            <div class="conversion-item"><span>🚗 特斯拉 Model 3 (約 180萬)</span> <b id="buy-tesla">298 台</b></div>
+            <div class="conversion-item"><span>🏢 台北市小公寓 (約 3000萬)</span> <b id="buy-house">17 棟</b></div>
+            <div class="conversion-item"><span>📱 iPhone 15 (約 3萬)</span> <b id="buy-phone">17,895 支</b></div>
+            <div class="conversion-item"><span>🍟 麥當勞大薯 (約 60元)</span> <b id="buy-fries">894 萬份</b></div>
+        </div>
+
+        <p id="personality-eval" style="font-size: 0.9rem; font-style: italic; color: var(--gold);"></p>
+        
+        <button class="btn" style="margin-top: 20px; background: white; width: 100%;" onclick="resetGame()">重新挑戰</button>
+    </div>
+
+    <script>
+        let state = {
+            day: 1,
+            amount: 1,
+            temptationCount: 0,
+            hasHesitated: false,
+            million: 1000000
+        };
+
+        const TEMPTATIONS = {
+            10: { icon: '📱', title: '最新旗艦手機', desc: '現在你有 $512 了，這支手機現在就能拿走！要出場嗎？', val: 512 },
+            15: { icon: '👜', title: '國際名牌包', desc: '目前的 $16,384 已經是普通人半年的存款了，要不要犒賞自己一下？', val: 16384 },
+            20: { icon: '✈️', title: '歐洲豪華十日遊', desc: '雖然你有 $524,288 了，但還是輸給 100 萬。現在放棄，我就讓你直接飛巴黎！', val: 524288 },
+            25: { icon: '🏎️', title: '義大利超級跑車', desc: '天啊！你現在有 $1,677 萬了！已經大勝 100 萬，見好就收吧？', val: 16777216 }
+        };
+
+        function makeChoice(type) {
+            if (type === 'A') {
+                switchScreen('screen-regret');
+            } else {
+                switchScreen('screen-game');
+            }
+        }
+
+        function nextDay() {
+            if (state.day >= 30) return;
+
+            state.day++;
+            state.amount *= 2;
+
+            updateGameUI();
+            checkTemptation();
+
+            if (state.day === 30) {
+                setTimeout(showFinalSummary, 800);
+            }
+        }
+
+        function updateGameUI() {
+            document.getElementById('current-day').innerText = state.day;
+            document.getElementById('current-amount').innerText = state.amount.toLocaleString();
+            document.getElementById('label-coin').innerText = "$" + state.amount.toLocaleString();
+
+            let progress = (state.amount / state.million) * 100;
+            document.getElementById('bar-coin').style.width = Math.min(progress, 150) + "%";
+            
+            if (state.amount > state.million) {
+                document.getElementById('bar-coin').style.background = "linear-gradient(90deg, #f1c40f, #ffeb3b)";
+            }
+        }
+
+        function checkTemptation() {
+            if (TEMPTATIONS[state.day]) {
+                const t = TEMPTATIONS[state.day];
+                document.getElementById('tempt-icon').innerText = t.icon;
+                document.getElementById('tempt-title').innerText = t.title;
+                document.getElementById('tempt-desc').innerText = t.desc;
+                document.getElementById('tempt-val').innerText = "$" + t.val.toLocaleString();
+                
+                setTimeout(() => {
+                    document.getElementById('overlay-temptation').style.display = 'flex';
+                }, 300);
+            }
+        }
+
+        function refuseTemptation() {
+            document.getElementById('overlay-temptation').style.display = 'none';
+        }
+
+        function acceptTemptation() {
+            state.hasHesitated = true;
+            // 設定可惜畫面的資訊
+            document.getElementById('lost-item-name').innerText = document.getElementById('tempt-title').innerText;
+            document.getElementById('lost-day').innerText = state.day;
+            
+            // 關閉彈窗，切換到可惜畫面
+            document.getElementById('overlay-temptation').style.display = 'none';
+            switchScreen('screen-giveup');
+        }
+
+        function showFinalSummary() {
+            spawnCoins();
+            switchScreen('summary-screen');
+            
+            const final = 536870912;
+            document.getElementById('final-amount').innerText = final.toLocaleString();
+            
+            document.getElementById('buy-tesla').innerText = Math.floor(final / 1800000).toLocaleString() + " 台";
+            document.getElementById('buy-house').innerText = Math.floor(final / 30000000).toLocaleString() + " 棟";
+            document.getElementById('buy-phone').innerText = Math.floor(final / 30000).toLocaleString() + " 支";
+            document.getElementById('buy-fries').innerText = Math.floor(final / 60).toLocaleString() + " 份";
+
+            let eval = "你是萬中選一的「複利奇蹟見證者」！";
+            if (!state.hasHesitated) {
+                eval += " 你的意志力極其驚人，足以掌控未來的巨額財富。";
+            }
+            document.getElementById('personality-eval').innerText = eval;
+        }
+
+        // 手動重置遊戲，不使用 location.reload()
+        function resetGame() {
+            state.day = 1;
+            state.amount = 1;
+            state.hasHesitated = false;
+            
+            // 重置 UI
+            document.getElementById('current-day').innerText = "1";
+            document.getElementById('current-amount').innerText = "1";
+            document.getElementById('label-coin').innerText = "$1";
+            document.getElementById('bar-coin').style.width = "0%";
+            document.getElementById('bar-coin').style.background = "linear-gradient(90deg, var(--gold-dark), var(--gold))";
+            
+            // 回到初始選擇畫面
+            switchScreen('screen-choice');
+        }
+
+        function switchScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function spawnCoins() {
+            const fountain = document.getElementById('coin-fountain');
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const coin = document.createElement('div');
+                    coin.className = 'coin-particle';
+                    coin.innerText = '💰';
+                    coin.style.left = Math.random() * 100 + 'vw';
+                    coin.style.top = '-50px';
+                    coin.style.animationDuration = (Math.random() * 2 + 1) + 's';
+                    fountain.appendChild(coin);
+                    
+                    setTimeout(() => coin.remove(), 2500);
+                }, i * 20);
+            }
+        }
+    </script>
+</body>
+</html>
